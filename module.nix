@@ -102,7 +102,7 @@ in
       };
 
       # fill tty 2-5 on demand with greetd (reserve tty6 for getty)
-      systemd.services = builtins.listToAttrs (map mkGreetd (lib.range 2 5));
+      #systemd.services = builtins.listToAttrs (map mkGreetd (lib.range 2 5));
     }
   );
 }
