@@ -61,48 +61,14 @@ in
         ''
       );
       greeterCommand = "${lib.getExe' pkgs.dbus "dbus-run-session"} ${lib.getExe pkgs.cage} -s -- ${display-scale} ${lib.getExe cfg.package} ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions ${cfg.defaultSession}";
-
-      greetdConfig = (pkgs.formats.toml { }).generate "greetd.toml" {
-        terminal.switch = false;
-        default_session = {
-          command = greeterCommand;
-          user = "greeter";
-        };
-      };
-
-      mkGreetd =
-        vtNum:
-        lib.nameValuePair "autovt@tty${toString vtNum}" {
-          description = "greetd on tty${toString vtNum}";
-          after = [
-            "systemd-user-sessions.service"
-            "plymouth-quit-wait.service"
-          ];
-          conflicts = [ "getty@tty${toString vtNum}.service" ];
-          serviceConfig = {
-            ExecStart = "${pkgs.greetd}/bin/greetd --config ${greetdConfig} --vt ${toString vtNum}";
-            Restart = "no";
-
-            StandardInput = "tty";
-            StandardOutput = "journal";
-            StandardError = "journal";
-            TTYPath = "/dev/tty${toString vtNum}";
-            TTYReset = true;
-            TTYVHangup = true;
-          };
-        };
     in
     {
       environment.etc."ocf-greeter/background.png".source = cfg.backgroundImage;
 
-      # greetd for tty1
       services.greetd = {
         enable = true;
         settings.default_session.command = greeterCommand;
       };
-
-      # fill tty 2-5 on demand with greetd (reserve tty6 for getty)
-      #systemd.services = builtins.listToAttrs (map mkGreetd (lib.range 2 5));
     }
   );
 }
