@@ -138,7 +138,6 @@ fn view(state: &State) -> Element<'_, Message> {
         image(if !state.out_of_order {
             format!("{}/background.png", ASSETS_ROOT)
         } else {
-            // FIXME: add final out of order wallpaper
             format!("{}/out-of-order.png", ASSETS_ROOT)
         })
         .width(Length::Fill)

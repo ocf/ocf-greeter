@@ -26,6 +26,12 @@ in
       description = "background image for the login screen";
     };
 
+    outOfOrderImage = lib.mkOption {
+      type = lib.types.path;
+      default = ./assets/out-of-order.png;
+      description = "out of order background image for the login screen";
+    };
+
     defaultSession = lib.mkOption {
       type = lib.types.str;
       description = "the default session to select in the dropdown";
@@ -63,7 +69,10 @@ in
       greeterCommand = "${lib.getExe' pkgs.dbus "dbus-run-session"} ${lib.getExe pkgs.cage} -s -- ${display-scale} ${lib.getExe cfg.package} ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions ${cfg.defaultSession}";
     in
     {
-      environment.etc."ocf-greeter/background.png".source = cfg.backgroundImage;
+      environment.etc = {
+        "ocf-greeter/background.png".source = cfg.backgroundImage;
+        "ocf-greeter/out-of-order.png".source = cfg.outOfOrderImage;
+      };
 
       services.greetd = {
         enable = true;
