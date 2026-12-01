@@ -13,8 +13,10 @@ use std::{env, fs};
 use sys_info::linux_os_release;
 mod ipc;
 mod sessions;
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Local, Timelike};
 use iced_aw::Spinner;
+use std::time::Duration;
+use tokio::net::lookup_host;
 
 #[derive(Default, Clone)]
 enum LoginStatus {
@@ -38,6 +40,8 @@ enum Message {
     CheckCapsLock,
     ToggleOutOfOrder,
     Tick(DateTime<Local>),
+    NetworkUnreachable(String),
+    NetworkReachable,
 }
 
 #[derive(Default, Clone)]
@@ -51,6 +55,7 @@ struct State {
     caps_lock_enabled: bool,
     out_of_order: bool,
     time: DateTime<Local>,
+    network_error_text: String,
 }
 
 const USERNAME_FIELD_ID: Id = Id::new("username_field_id");
@@ -106,6 +111,26 @@ fn is_caps_lock_on() -> bool {
     }
 
     false
+}
+
+async fn check_network_status() -> Message {
+    let dns_error =
+        Message::NetworkUnreachable("Network Offline: is the cable plugged in?".to_string());
+
+    let Ok(mut addrs) = lookup_host("ldap.ocf.berkeley.edu:0").await else {
+        return dns_error;
+    };
+
+    let Some(socket_addr) = addrs.next() else {
+        return dns_error;
+    };
+
+    match ping::tokio::ping(socket_addr.ip(), Duration::from_secs(1)).await {
+        Ok(_) => Message::NetworkReachable,
+        Err(_) => Message::NetworkUnreachable(
+            "Network Error: can't reach ldap.ocf.berkeley.edu".to_string(),
+        ),
+    }
 }
 
 fn view(state: &State) -> Element<'_, Message> {
@@ -165,6 +190,7 @@ fn view(state: &State) -> Element<'_, Message> {
                         .width(Length::Fill)
                         .padding(10),
                         text(&state.error_text).color(color!(255, 0, 0)),
+                        text(&state.network_error_text).color(color!(255, 0, 0))
                     ]
                     .spacing(5),
                 )
@@ -262,7 +288,23 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             Task::none()
         }
         Message::Tick(now) => {
+            // set clock time value
             state.time = now;
+
+            // run every 5 seconds
+            if (now.second() % 5) == 0 {
+                // check network online state
+                Task::future(check_network_status())
+            } else {
+                Task::none()
+            }
+        }
+        Message::NetworkReachable => {
+            state.network_error_text = String::new();
+            Task::none()
+        }
+        Message::NetworkUnreachable(reason) => {
+            state.network_error_text = reason;
             Task::none()
         }
     }

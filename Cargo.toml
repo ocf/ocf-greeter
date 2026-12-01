@@ -9,6 +9,7 @@ freedesktop-desktop-entry = "0.8.4"
 greetd_ipc = { version = "0.10.3", features = ["sync-codec"] }
 iced = { version = "0.14.0", features = ["image", "tokio", "advanced"] }
 iced_aw = { version = "0.14.1", features = ["spinner"] }
+ping = { version = "0.10.0", features = ["tokio"] }
 sys-info = "0.9.1"
 tokio = "1.54.1"
 
