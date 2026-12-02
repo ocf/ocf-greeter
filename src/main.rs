@@ -113,11 +113,12 @@ fn is_caps_lock_on() -> bool {
     false
 }
 
+const LDAP_URL: &str = "ldap.ocf.berkeley.edu:0";
 async fn check_network_status() -> Message {
     let dns_error =
         Message::NetworkUnreachable("Network Offline: is the cable plugged in?".to_string());
 
-    let Ok(mut addrs) = lookup_host("ldap.ocf.berkeley.edu:0").await else {
+    let Ok(mut addrs) = lookup_host(LDAP_URL).await else {
         return dns_error;
     };
 
@@ -127,9 +128,7 @@ async fn check_network_status() -> Message {
 
     match ping::tokio::ping(socket_addr.ip(), Duration::from_secs(1)).await {
         Ok(_) => Message::NetworkReachable,
-        Err(_) => Message::NetworkUnreachable(
-            "Network Error: can't reach ldap.ocf.berkeley.edu".to_string(),
-        ),
+        Err(_) => Message::NetworkUnreachable("Network Error".to_string()),
     }
 }
 
