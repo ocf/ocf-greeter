@@ -60,13 +60,19 @@ in
           output * enable scale ${lib.strings.floatToString cfg.displayScale}
         }
       '';
-      display-scale = (
-        pkgs.writeShellScript "display-scale" ''
-          ${lib.getExe pkgs.kanshi} --config ${kanshi-conf} &
-          exec "$@"
-        ''
-      );
-      greeterCommand = "${lib.getExe' pkgs.dbus "dbus-run-session"} ${lib.getExe pkgs.cage} -s -- ${display-scale} ${lib.getExe cfg.package} ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions ${cfg.defaultSession}";
+      display-scale = pkgs.writeShellScript "display-scale" ''
+        ${lib.getExe pkgs.kanshi} --config ${kanshi-conf} &
+        exec "$@"
+      '';
+      greeterCommand = lib.escapeShellArgs [
+        (lib.getExe pkgs.cage)
+        "-s"
+        "--"
+        display-scale
+        (lib.getExe cfg.package)
+        "${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+        cfg.defaultSession
+      ];
     in
     {
       environment.etc = {
