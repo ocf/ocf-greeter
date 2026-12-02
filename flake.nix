@@ -28,10 +28,6 @@
     in
     {
       overlays.default = overlay;
-      nixosModules.default = { ... }: {
-        imports = [ ./module.nix ];
-        nixpkgs.overlays = [ overlay ];
-      };
     }
     // flake-utils.lib.eachDefaultSystem (
       system:
