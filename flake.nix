@@ -61,6 +61,7 @@
             rustfmt
             clippy
             rust-analyzer
+            cargo-watch
           ];
           nativeBuildInputs = with pkgs; [
             treefmtConfig.config.build.wrapper
