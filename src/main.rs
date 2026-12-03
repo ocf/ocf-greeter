@@ -8,15 +8,30 @@ use iced::{
     alignment::{Horizontal, Vertical},
     color, font, padding, window,
 };
+use std::fs;
 use std::path::Path;
-use std::{env, fs};
 use sys_info::linux_os_release;
 mod ipc;
 mod sessions;
 use chrono::{DateTime, Local, Timelike};
+use clap::Parser;
 use iced_aw::Spinner;
 use std::time::Duration;
 use tokio::net::lookup_host;
+
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    /// directory containing the .desktop session files
+    #[arg(short, long)]
+    #[cfg_attr(debug_assertions, arg(default_value = "/var/empty"))]
+    sessions_dir: String,
+
+    /// the default session to launch
+    #[arg(short, long)]
+    #[cfg_attr(debug_assertions, arg(default_value = ""))]
+    default_session: String,
+}
 
 #[derive(Default, Clone)]
 enum LoginStatus {
@@ -339,16 +354,17 @@ fn subscription(_state: &State) -> Subscription<Message> {
 }
 
 fn boot() -> (State, Task<Message>) {
-    let args: Vec<String> = env::args().collect();
-    let sessions_path = Path::new(args.get(1).expect("expected a path to the sessions folder"));
+    let args = Args::parse();
+
+    let sessions_path = Path::new(&args.sessions_dir);
     let sessions = sessions::get_desktop_sessions(sessions_path);
-    let default_session_arg = args.get(2).expect("expected a default session");
+    let default_session_arg = args.default_session;
 
     let default_session = sessions
         .iter()
-        .find(|item| &item.id == default_session_arg)
+        .find(|item| item.id == default_session_arg)
         .cloned()
-        .expect("failed default session matching");
+        .unwrap_or_else(|| Default::default());
 
     let caps_lock_state = is_caps_lock_on();
 
