@@ -10,7 +10,7 @@ use iced::{
 };
 use std::fs;
 use std::path::Path;
-use sys_info::linux_os_release;
+use sys_info::{hostname, linux_os_release};
 mod ipc;
 mod sessions;
 use chrono::{DateTime, Local, Timelike};
@@ -239,7 +239,15 @@ fn view(state: &State) -> Element<'_, Message> {
         .height(Length::Fill)
         .align_y(Vertical::Top)
         .align_x(Horizontal::Right),
-        bottom(text(linux_os_release().unwrap().build_id.unwrap())).padding(5)
+        bottom(text(format!(
+            "{} - {}",
+            hostname().unwrap_or_else(|_| String::new()),
+            match linux_os_release() {
+                Ok(release) => release.build_id.unwrap(),
+                Err(_) => String::new(),
+            }
+        )))
+        .padding(5)
     ]
     .into();
 
