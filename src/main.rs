@@ -98,6 +98,8 @@ const ASSETS_ROOT: &str = if !cfg!(debug_assertions) {
 };
 
 const LOGIN_TIMEOUT: i64 = 120; // 2 minutes
+const MAX_USERNAME_LEN: usize = 72;
+const MAX_PASSWORD_LEN: usize = 512;
 
 const WINDOW_DECORATIONS_ENABLED: bool = cfg!(debug_assertions);
 
@@ -338,14 +340,18 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             // update last modified time
             state.last_modify_time = state.time;
 
-            state.username = content;
+            if !(content.len() > MAX_USERNAME_LEN) {
+                state.username = content;
+            };
             Task::none()
         }
         Message::PasswordUpdate(content) => {
             // update last modified time
             state.last_modify_time = state.time;
 
-            state.password = content;
+            if !(content.len() > MAX_PASSWORD_LEN) {
+                state.password = content;
+            };
             Task::none()
         }
         Message::Login => {
