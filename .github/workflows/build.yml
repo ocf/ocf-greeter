@@ -1,0 +1,22 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: build-${{ github.ref || github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ci-ocf-ocf-greeter
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check flake
+        run: nix flake check
+      - name: Build
+        run: nix build
+
