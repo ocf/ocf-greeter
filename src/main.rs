@@ -85,6 +85,7 @@ struct State {
     caps_lock_enabled: bool,
     out_of_order: bool,
     time: DateTime<Local>,
+    last_modify_time: DateTime<Local>,
     network_error_text: String,
 }
 
@@ -95,6 +96,8 @@ const ASSETS_ROOT: &str = if !cfg!(debug_assertions) {
 } else {
     "assets"
 };
+
+const LOGIN_TIMEOUT: i64 = 120; // 2 minutes
 
 const WINDOW_DECORATIONS_ENABLED: bool = cfg!(debug_assertions);
 
@@ -332,10 +335,16 @@ fn view(state: &State) -> Element<'_, Message> {
 fn update(state: &mut State, message: Message) -> Task<Message> {
     match message {
         Message::UsernameUpdate(content) => {
+            // update last modified time
+            state.last_modify_time = state.time;
+
             state.username = content;
             Task::none()
         }
         Message::PasswordUpdate(content) => {
+            // update last modified time
+            state.last_modify_time = state.time;
+
             state.password = content;
             Task::none()
         }
@@ -383,6 +392,18 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         Message::Tick(now) => {
             // set clock time value
             state.time = now;
+
+            // clear data after timeout
+            if now
+                .signed_duration_since(state.last_modify_time)
+                .num_seconds()
+                > LOGIN_TIMEOUT
+            {
+                state.username.clear();
+                state.password.clear();
+                state.error_text.clear();
+                state.last_modify_time = now;
+            };
 
             // run every 5 seconds
             if (now.second() % 5) == 0 {
@@ -458,6 +479,7 @@ fn boot() -> (State, Task<Message>) {
             selected_session: default_session.clone(),
             caps_lock_enabled: caps_lock_state,
             time: current_time,
+            last_modify_time: current_time,
             ..Default::default()
         },
         operation::focus(USERNAME_FIELD_ID),
