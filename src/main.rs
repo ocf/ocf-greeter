@@ -31,8 +31,8 @@ const OCF_THEME: Palette = Palette {
     danger: color!(0xa94442),
 };
 
-// const FONT_OCF: Font = Font::with_name("IBM Plex Sans");
-const FONT_OCF_MONO: Font = Font::with_name("IBM Plex Mono");
+const FONT_OCF: Font = Font::with_name("IBM Plex Sans");
+// const FONT_OCF_MONO: Font = Font::with_name("IBM Plex Mono");
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -257,7 +257,7 @@ fn view(state: &State) -> Element<'_, Message> {
                                     text("Login")
                                         .font(Font {
                                             weight: font::Weight::Semibold,
-                                            ..FONT_OCF_MONO
+                                            ..FONT_OCF
                                         })
                                         .width(Length::Fill)
                                         .align_x(Horizontal::Center),
@@ -296,9 +296,9 @@ fn view(state: &State) -> Element<'_, Message> {
                     .size(105)
                     .font(Font {
                         weight: font::Weight::Semibold,
-                        ..FONT_OCF_MONO
+                        ..FONT_OCF
                     }),
-                text(state.time.format("%d %B %Y").to_string()).size(35)
+                text(state.time.format("%-d %B %Y").to_string()).size(35)
             ]
             .align_x(Horizontal::Center)
         )
@@ -469,7 +469,7 @@ pub fn main() -> iced::Result {
         .title("OCF Greeter")
         .subscription(subscription)
         .theme(Theme::custom(String::from("OCF Theme"), OCF_THEME))
-        .default_font(FONT_OCF_MONO)
+        .default_font(FONT_OCF)
         .window(window::Settings {
             decorations: WINDOW_DECORATIONS_ENABLED,
             ..Default::default()
