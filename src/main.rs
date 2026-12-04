@@ -16,9 +16,9 @@ use std::path::Path;
 use sys_info::{hostname, linux_os_release};
 mod ipc;
 mod sessions;
-use chrono::{DateTime, Local, Timelike};
 use clap::Parser;
 use iced_aw::Spinner;
+use jiff::{Timestamp, ZonedDateTime};
 use std::time::Duration;
 use tokio::net::lookup_host;
 
@@ -69,7 +69,7 @@ enum Message {
     SessionSelected(sessions::DesktopSession),
     CheckCapsLock,
     ToggleOutOfOrder,
-    Tick(DateTime<Local>),
+    Tick,
     NetworkUnreachable(String),
     NetworkReachable,
 }
@@ -84,8 +84,8 @@ struct State {
     login_status: LoginStatus,
     caps_lock_enabled: bool,
     out_of_order: bool,
-    time: DateTime<Local>,
-    last_modify_time: DateTime<Local>,
+    time: ZonedDateTime,
+    last_modify_time: Timestamp,
     network_error_text: String,
 }
 
@@ -297,13 +297,13 @@ fn view(state: &State) -> Element<'_, Message> {
         .padding(5),
         container(
             column![
-                text(state.time.format("%H:%M").to_string())
+                text(state.time.strftime("%H:%M").to_string())
                     .size(105)
                     .font(Font {
                         weight: font::Weight::Semibold,
                         ..FONT_OCF
                     }),
-                text(state.time.format("%-d %B %Y").to_string()).size(35)
+                text(state.time.strftime("%-d %B %Y").to_string()).size(35)
             ]
             .align_x(Horizontal::Center)
         )
@@ -338,7 +338,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
     match message {
         Message::UsernameUpdate(content) => {
             // update last modified time
-            state.last_modify_time = state.time;
+            state.last_modify_time = state.time.timestamp();
 
             if !(content.len() > MAX_USERNAME_LEN) {
                 state.username = content;
@@ -347,7 +347,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::PasswordUpdate(content) => {
             // update last modified time
-            state.last_modify_time = state.time;
+            state.last_modify_time = state.time.timestamp();
 
             if !(content.len() > MAX_PASSWORD_LEN) {
                 state.password = content;
@@ -395,22 +395,19 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             state.out_of_order = !state.out_of_order;
             operation::focus(USERNAME_FIELD_ID)
         }
-        Message::Tick(now) => {
+        Message::Tick => {
             let mut tasks: Vec<Task<Message>> = Vec::new();
+            let now = ZonedDateTime::now();
 
             // set clock time value
-            state.time = now;
+            state.time = now.clone();
 
             // clear data after timeout
-            if now
-                .signed_duration_since(state.last_modify_time)
-                .num_seconds()
-                > LOGIN_TIMEOUT
-            {
+            if (now.timestamp() - state.last_modify_time).as_secs() > LOGIN_TIMEOUT {
                 state.username.clear();
                 state.password.clear();
                 state.error_text.clear();
-                state.last_modify_time = now;
+                state.last_modify_time = now.timestamp();
                 tasks.push(operation::focus(USERNAME_FIELD_ID));
             };
 
@@ -459,7 +456,7 @@ fn subscription(_state: &State) -> Subscription<Message> {
             Event::Window(window::Event::Focused) => Some(Message::CheckCapsLock),
             _ => None,
         }),
-        iced::time::every(std::time::Duration::from_secs(1)).map(|_| Message::Tick(Local::now())),
+        iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
     ])
 }
 
@@ -478,7 +475,7 @@ fn boot() -> (State, Task<Message>) {
 
     let caps_lock_state = is_caps_lock_on();
 
-    let current_time = Local::now();
+    let current_time = ZonedDateTime::now();
 
     println!("{:?}", sessions);
 
@@ -487,8 +484,8 @@ fn boot() -> (State, Task<Message>) {
             sessions: sessions.clone(),
             selected_session: default_session.clone(),
             caps_lock_enabled: caps_lock_state,
-            time: current_time,
-            last_modify_time: current_time,
+            time: current_time.clone(),
+            last_modify_time: current_time.timestamp(),
             ..Default::default()
         },
         operation::focus(USERNAME_FIELD_ID),
