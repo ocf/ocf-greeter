@@ -7,7 +7,7 @@
 
 let
   pname = "ocf-greeter";
-  version = "0.0.1";
+  version = "1.0.0";
   meta = with lib; {
     description = "Greeter for OCF desktops";
     homepage = "https://github.com/ocf/ocf-greeter";
