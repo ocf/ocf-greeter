@@ -23,12 +23,12 @@ use std::time::Duration;
 use tokio::net::lookup_host;
 
 const OCF_THEME: Palette = Palette {
-    background: color!(0xeff1f5), // Base
-    text: Color::BLACK,           // Text
-    primary: color!(0x1e66f5),    // Blue
-    success: color!(0x40a02b),    // Green
-    warning: color!(0xdf8e1d),    // Yellow
-    danger: color!(0xd20f39),     // Red
+    background: color!(0xeff1f5),
+    text: Color::BLACK,
+    primary: color!(0x1e66f5),
+    success: color!(0x40a02b),
+    warning: color!(0xf7ecb5),
+    danger: color!(0xa94442),
 };
 
 // const FONT_OCF: Font = Font::with_name("IBM Plex Sans");
@@ -166,13 +166,52 @@ fn view(state: &State) -> Element<'_, Message> {
     let container_rounded_box =
         |theme: &Theme| container::rounded_box(theme).border(border::rounded(6));
 
+    let container_rounded_danger = move |theme: &Theme| {
+        let danger = container::danger(theme);
+        let rounded = container_rounded_box(theme);
+
+        container::Style {
+            border: rounded.border,
+            text_color: Some(Color::WHITE),
+            ..danger
+        }
+    };
+    let container_rounded_warning = move |theme: &Theme| {
+        let warning = container::warning(theme);
+        let rounded = container_rounded_box(theme);
+
+        container::Style {
+            border: rounded.border,
+            text_color: Some(Color::BLACK),
+            ..warning
+        }
+    };
+
+    macro_rules! error_warning {
+        ($error_text:expr) => {
+            container(text($error_text))
+                .padding(10)
+                .style(container_rounded_warning)
+                .width(Length::Fill)
+        };
+    }
+
+    macro_rules! error_danger {
+        ($error_text:expr) => {
+            container(text($error_text))
+                .padding(10)
+                .style(container_rounded_danger)
+                .width(Length::Fill)
+        };
+    }
+
     let errors: [Option<Element<'_, Message>>; 3] = [
         state
             .caps_lock_enabled
-            .then(|| text("Caps Lock is Enabled").into()),
-        (!state.error_text.is_empty()).then(|| text(&state.error_text).style(text::danger).into()),
+            .then(|| error_warning!("Caps Lock is Enabled").into()),
+        (!state.error_text.is_empty()).then(|| error_danger!(&state.error_text).into()),
         (!state.network_error_text.is_empty())
-            .then(|| text(&state.network_error_text).style(text::danger).into()),
+            .then(|| error_danger!(&state.network_error_text).into()),
     ];
     let error_vec: Vec<Element<'_, Message>> = errors.into_iter().flatten().collect();
 
@@ -233,11 +272,7 @@ fn view(state: &State) -> Element<'_, Message> {
                         )
                         .padding(20)
                         .style(container_rounded_box),
-                        (!error_vec.is_empty()).then(|| container(column(error_vec).spacing(4))
-                            .padding(10)
-                            .style(container_rounded_box)
-                            .width(Length::Fill)
-                            .height(Length::Shrink))
+                        (!error_vec.is_empty()).then(|| column(error_vec).spacing(4))
                     ]
                     .spacing(5),
                 )
