@@ -72,7 +72,21 @@
             clang
             mold
           ];
+          buildInputs = with pkgs; [
+            fontconfig
+            ibm-plex
+          ];
+
           env.RUSTFLAGS = "-C link-arg=-fuse-ld=mold -C target-cpu=native -C link-arg=-Wl,-rpath,${pkgs.lib.makeLibraryPath dlopenLibraries}";
+          shellHook = ''
+            export FONTCONFIG_FILE=${
+              pkgs.makeFontsConf {
+                fontDirectories = [
+                  pkgs.ibm-plex
+                ];
+              }
+            }
+          '';
         };
       }
     );

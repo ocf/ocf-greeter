@@ -25,6 +25,8 @@ symlinkJoin {
 
   buildInputs = with pkgs; [
     makeWrapper
+    fontconfig
+    ibm-plex
   ];
 
   postBuild = ''
@@ -38,6 +40,13 @@ symlinkJoin {
             wayland
           ]
         )
+      } \
+      --prefix FONTCONFIG_FILE : ${
+        pkgs.makeFontsConf {
+          fontDirectories = [
+            pkgs.ibm-plex
+          ];
+        }
       }
   '';
 }

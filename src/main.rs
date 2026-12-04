@@ -1,12 +1,15 @@
+use iced::Padding;
 use iced::keyboard::{self, Key, key};
 use iced::widget::{
     Id, Space, bottom, bottom_right, button, column, container, container::rounded_box, image,
-    operation, pick_list, stack, text, text_input,
+    operation, pick_list, space, stack, text, text_input,
 };
 use iced::{
     Color, ContentFit, Element, Event, Font, Length, Subscription, Task, Theme,
     alignment::{Horizontal, Vertical},
-    color, font, padding, window,
+    border, color, font,
+    theme::Palette,
+    window,
 };
 use std::fs;
 use std::path::Path;
@@ -18,6 +21,18 @@ use clap::Parser;
 use iced_aw::Spinner;
 use std::time::Duration;
 use tokio::net::lookup_host;
+
+const OCF_THEME: Palette = Palette {
+    background: color!(0xeff1f5), // Base
+    text: Color::BLACK,           // Text
+    primary: color!(0x1e66f5),    // Blue
+    success: color!(0x40a02b),    // Green
+    warning: color!(0xdf8e1d),    // Yellow
+    danger: color!(0xd20f39),     // Red
+};
+
+// const FONT_OCF: Font = Font::with_name("IBM Plex Sans");
+const FONT_OCF_MONO: Font = Font::with_name("IBM Plex Mono");
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -148,6 +163,19 @@ async fn check_network_status() -> Message {
 }
 
 fn view(state: &State) -> Element<'_, Message> {
+    let container_rounded_box =
+        |theme: &Theme| container::rounded_box(theme).border(border::rounded(6));
+
+    let errors: [Option<Element<'_, Message>>; 3] = [
+        state
+            .caps_lock_enabled
+            .then(|| text("Caps Lock is Enabled").into()),
+        (!state.error_text.is_empty()).then(|| text(&state.error_text).style(text::danger).into()),
+        (!state.network_error_text.is_empty())
+            .then(|| text(&state.network_error_text).style(text::danger).into()),
+    ];
+    let error_vec: Vec<Element<'_, Message>> = errors.into_iter().flatten().collect();
+
     let view: Element<'_, Message> = stack![
         image(if !state.out_of_order {
             format!("{}/background.png", ASSETS_ROOT)
@@ -175,40 +203,46 @@ fn view(state: &State) -> Element<'_, Message> {
             container(
                 container(
                     column![
-                        text_input("Username", &state.username)
-                            .id(USERNAME_FIELD_ID)
-                            .on_input(Message::UsernameUpdate)
-                            .padding(10),
-                        column![
-                            text_input("Password", &state.password)
-                                .on_input(Message::PasswordUpdate)
-                                .secure(true)
-                                .padding(10),
-                            text(if state.caps_lock_enabled {
-                                "Caps Lock is Enabled"
-                            } else {
-                                ""
-                            }),
-                        ]
-                        .spacing(0.5),
-                        button(
-                            text("Login")
-                                .width(Length::Fill)
-                                .align_x(Horizontal::Center),
+                        container(
+                            column![
+                                text_input("Username", &state.username)
+                                    .id(USERNAME_FIELD_ID)
+                                    .on_input(Message::UsernameUpdate)
+                                    .padding(10),
+                                text_input("Password", &state.password)
+                                    .on_input(Message::PasswordUpdate)
+                                    .secure(true)
+                                    .padding(10),
+                                space().height(5),
+                                button(
+                                    text("Login")
+                                        .font(Font {
+                                            weight: font::Weight::Semibold,
+                                            ..FONT_OCF_MONO
+                                        })
+                                        .width(Length::Fill)
+                                        .align_x(Horizontal::Center),
+                                )
+                                .on_press_maybe(
+                                    matches!(state.login_status, LoginStatus::Idle)
+                                        .then_some(Message::Login)
+                                )
+                                .padding(10)
+                            ]
+                            .spacing(5)
                         )
-                        .on_press_maybe(
-                            matches!(state.login_status, LoginStatus::Idle)
-                                .then_some(Message::Login)
-                        )
-                        .width(Length::Fill)
-                        .padding(10),
-                        text(&state.error_text).color(color!(255, 0, 0)),
-                        text(&state.network_error_text).color(color!(255, 0, 0))
+                        .padding(20)
+                        .style(container_rounded_box),
+                        (!error_vec.is_empty()).then(|| container(column(error_vec).spacing(4))
+                            .padding(10)
+                            .style(container_rounded_box)
+                            .width(Length::Fill)
+                            .height(Length::Shrink))
                     ]
                     .spacing(5),
                 )
                 .width(400)
-                .height(200)
+                .height(Length::Fill)
                 .align_x(Horizontal::Center)
                 .align_y(Vertical::Center),
             )
@@ -224,29 +258,32 @@ fn view(state: &State) -> Element<'_, Message> {
         container(
             column![
                 text(state.time.format("%H:%M").to_string())
-                    .size(75)
+                    .size(105)
                     .font(Font {
-                        weight: font::Weight::Bold,
-                        ..Font::default()
+                        weight: font::Weight::Semibold,
+                        ..FONT_OCF_MONO
                     }),
-                text(state.time.format("%Y-%m-%d").to_string()).size(25)
+                text(state.time.format("%d %B %Y").to_string()).size(35)
             ]
-            .spacing(0)
             .align_x(Horizontal::Center)
         )
-        .padding(padding::right(20.0))
+        .padding(Padding::new(25.0).left(45.0))
         .width(Length::Fill)
         .height(Length::Fill)
         .align_y(Vertical::Top)
-        .align_x(Horizontal::Right),
-        bottom(text(format!(
-            "{} - {}",
-            hostname().unwrap_or_else(|_| String::new()),
-            match linux_os_release() {
-                Ok(release) => release.build_id.unwrap(),
-                Err(_) => String::new(),
-            }
-        )))
+        .align_x(Horizontal::Left),
+        bottom(
+            container(text(format!(
+                "{} - {}",
+                hostname().unwrap_or_else(|_| String::new()),
+                match linux_os_release() {
+                    Ok(release) => release.build_id.unwrap(),
+                    Err(_) => String::new(),
+                }
+            )))
+            .padding(3)
+            .style(container_rounded_box)
+        )
         .padding(5)
     ]
     .into();
@@ -396,7 +433,8 @@ pub fn main() -> iced::Result {
     iced::application(boot, update, view)
         .title("OCF Greeter")
         .subscription(subscription)
-        .theme(Theme::CatppuccinLatte)
+        .theme(Theme::custom(String::from("OCF Theme"), OCF_THEME))
+        .default_font(FONT_OCF_MONO)
         .window(window::Settings {
             decorations: WINDOW_DECORATIONS_ENABLED,
             ..Default::default()
