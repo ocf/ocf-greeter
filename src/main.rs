@@ -393,9 +393,11 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::ToggleOutOfOrder => {
             state.out_of_order = !state.out_of_order;
-            Task::none()
+            operation::focus(USERNAME_FIELD_ID)
         }
         Message::Tick(now) => {
+            let mut tasks: Vec<Task<Message>> = Vec::new();
+
             // set clock time value
             state.time = now;
 
@@ -409,15 +411,16 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.password.clear();
                 state.error_text.clear();
                 state.last_modify_time = now;
+                tasks.push(operation::focus(USERNAME_FIELD_ID));
             };
 
             // run every 5 seconds
             if (now.second() % 5) == 0 {
                 // check network online state
-                Task::future(check_network_status())
-            } else {
-                Task::none()
+                tasks.push(Task::future(check_network_status()));
             }
+
+            Task::batch(tasks)
         }
         Message::NetworkReachable => {
             state.network_error_text = String::new();
