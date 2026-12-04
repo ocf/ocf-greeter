@@ -313,9 +313,9 @@ fn view(state: &State) -> Element<'_, Message> {
         bottom(
             container(text(format!(
                 "{} - {}",
-                hostname().unwrap_or_else(|_| String::new()),
+                hostname().unwrap_or_else(|_| "unknown hostname".into()),
                 match linux_os_release() {
-                    Ok(release) => release.build_id.unwrap(),
+                    Ok(release) => release.build_id.unwrap_or_else(|| "unknown build".into()),
                     Err(_) => String::new(),
                 }
             )))
