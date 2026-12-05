@@ -324,10 +324,10 @@ fn view(state: &State) -> Element<'_, Message> {
             container(text(format!(
                 "{} - {}",
                 hostname().unwrap_or_else(|_| "unknown hostname".into()),
-                match linux_os_release() {
-                    Ok(release) => release.build_id.unwrap_or_else(|| "unknown build".into()),
-                    Err(_) => String::new(),
-                }
+                linux_os_release()
+                    .ok()
+                    .and_then(|release| release.build_id)
+                    .unwrap_or_else(|| "unknown build".into()),
             )))
             .padding(3)
             .style(container_rounded_box)
