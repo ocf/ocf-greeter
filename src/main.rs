@@ -171,6 +171,11 @@ fn view(state: &State) -> Element<'_, Message> {
     let container_rounded_box =
         |theme: &Theme| container::rounded_box(theme).border(border::rounded(6));
 
+    let pick_list_rounded = |theme: &Theme, status: pick_list::Status| pick_list::Style {
+        border: border::rounded(6),
+        ..pick_list::default(theme, status)
+    };
+
     let container_rounded_danger = move |theme: &Theme| {
         let danger = container::danger(theme);
         let rounded = container_rounded_box(theme);
@@ -289,11 +294,14 @@ fn view(state: &State) -> Element<'_, Message> {
             .center_x(Length::Fill)
             .center_y(Length::Fill)
         },
-        bottom_right(pick_list(
-            state.sessions.as_slice(),
-            Some(&state.selected_session),
-            Message::SessionSelected,
-        ))
+        bottom_right(
+            pick_list(
+                state.sessions.as_slice(),
+                Some(&state.selected_session),
+                Message::SessionSelected,
+            )
+            .style(pick_list_rounded)
+        )
         .padding(5),
         container(
             column![
