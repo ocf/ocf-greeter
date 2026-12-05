@@ -2,7 +2,7 @@ use iced::Padding;
 use iced::keyboard::{self, Key, key};
 use iced::widget::{
     Id, Space, bottom, bottom_right, button, column, container, container::rounded_box, image,
-    operation, pick_list, space, stack, text, text_input,
+    operation, pick_list, space, stack, svg, text, text_input,
 };
 use iced::{
     Color, ContentFit, Element, Event, Font, Length, Subscription, Task, Theme,
@@ -19,6 +19,7 @@ mod sessions;
 use clap::Parser;
 use iced_aw::Spinner;
 use jiff::{Timestamp, ZonedDateTime};
+use std::env;
 use std::time::Duration;
 use tokio::net::lookup_host;
 
@@ -72,6 +73,7 @@ enum Message {
     Tick,
     NetworkUnreachable(String),
     NetworkReachable,
+    TogglePasswordVisible,
 }
 
 #[derive(Default, Clone)]
@@ -87,6 +89,7 @@ struct State {
     time: ZonedDateTime,
     last_modify_time: Timestamp,
     network_error_text: String,
+    password_visible: bool,
 }
 
 const USERNAME_FIELD_ID: Id = Id::new("username_field_id");
@@ -96,6 +99,15 @@ const ASSETS_ROOT: &str = if !cfg!(debug_assertions) {
 } else {
     "assets"
 };
+
+const SHOW_PASSWORD_ICON_HIDDEN: &[u8] = include_bytes!(concat!(
+    env!("COSMIC_ICONS_PATH"),
+    "/share/icons/Cosmic/scalable/actions/document-properties-symbolic.svg"
+));
+const SHOW_PASSWORD_ICON_VISIBLE: &[u8] = include_bytes!(concat!(
+    env!("COSMIC_ICONS_PATH"),
+    "/share/icons/Cosmic/scalable/actions/image-red-eye-symbolic.svg"
+));
 
 const LOGIN_TIMEOUT: i64 = 120; // 2 minutes
 const MAX_USERNAME_LEN: usize = 72;
@@ -197,6 +209,10 @@ fn view(state: &State) -> Element<'_, Message> {
         }
     };
 
+    let svg_accent = |theme: &Theme, _status| svg::Style {
+        color: Some(theme.extended_palette().secondary.base.color),
+    };
+
     macro_rules! error_warning {
         ($error_text:expr) => {
             container(text($error_text))
@@ -258,10 +274,33 @@ fn view(state: &State) -> Element<'_, Message> {
                                     .id(USERNAME_FIELD_ID)
                                     .on_input(Message::UsernameUpdate)
                                     .padding(10),
-                                text_input("Password", &state.password)
-                                    .on_input(Message::PasswordUpdate)
-                                    .secure(true)
-                                    .padding(10),
+                                stack![
+                                    text_input("Password", &state.password)
+                                        .on_input(Message::PasswordUpdate)
+                                        .secure(!state.password_visible)
+                                        .padding(Padding::new(10.0).right(45.0)),
+                                    container(
+                                        button(
+                                            svg(svg::Handle::from_memory(
+                                                if !state.password_visible {
+                                                    SHOW_PASSWORD_ICON_HIDDEN
+                                                } else {
+                                                    SHOW_PASSWORD_ICON_VISIBLE
+                                                }
+                                            ))
+                                            .width(Length::Shrink)
+                                            .height(Length::Shrink)
+                                            .style(svg_accent)
+                                        )
+                                        .on_press(Message::TogglePasswordVisible)
+                                        .style(button::background)
+                                    )
+                                    .padding(Padding::new(0.0).right(8.0))
+                                    .align_x(Horizontal::Right)
+                                    .align_y(Vertical::Center)
+                                    .width(Length::Fill)
+                                    .height(Length::Fill)
+                                ],
                                 space().height(5),
                                 button(
                                     text("Login")
@@ -369,6 +408,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
             {
                 false => {
                     state.login_status = LoginStatus::Loading;
+                    state.password_visible = false;
                     Task::future(login_request(state.clone()))
                 }
                 true => Task::none(),
@@ -416,6 +456,7 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
                 state.password.clear();
                 state.error_text.clear();
                 state.last_modify_time = now.timestamp();
+                state.password_visible = false;
                 tasks.push(operation::focus(USERNAME_FIELD_ID));
             };
 
@@ -433,6 +474,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::NetworkUnreachable(reason) => {
             state.network_error_text = reason;
+            Task::none()
+        }
+        Message::TogglePasswordVisible => {
+            state.password_visible = !state.password_visible;
             Task::none()
         }
     }

@@ -77,6 +77,7 @@
             ibm-plex
           ];
 
+          COSMIC_ICONS_PATH = pkgs.cosmic-icons;
           env.RUSTFLAGS = "-C link-arg=-fuse-ld=mold -C target-cpu=native -C link-arg=-Wl,-rpath,${pkgs.lib.makeLibraryPath dlopenLibraries}";
           shellHook = ''
             export FONTCONFIG_FILE=${
