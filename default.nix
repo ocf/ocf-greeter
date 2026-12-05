@@ -17,6 +17,7 @@ let
   unwrapped = craneLib.buildPackage {
     inherit pname version meta;
     src = craneLib.cleanCargoSource ./.;
+    COSMIC_ICONS_PATH = pkgs.cosmic-icons;
   };
 in
 symlinkJoin {
