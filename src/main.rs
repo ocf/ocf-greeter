@@ -17,7 +17,6 @@ use sys_info::{hostname, linux_os_release};
 mod ipc;
 mod sessions;
 use clap::Parser;
-use iced_aw::Spinner;
 use jiff::{Timestamp, ZonedDateTime};
 use std::time::Duration;
 use tokio::net::lookup_host;
@@ -27,7 +26,7 @@ const OCF_THEME: Palette = Palette {
     text: Color::BLACK,
     primary: color!(0x1e66f5),
     success: color!(0x40a02b),
-    warning: color!(0xf7ecb5),
+    warning: color!(0xf0da70),
     danger: color!(0xa94442),
 };
 
@@ -168,7 +167,13 @@ async fn check_network_status() -> Message {
 }
 
 fn view(state: &State) -> Element<'_, Message> {
-    let container_rounded_box =
+    let container_rounded_box = |theme: &Theme| {
+        container::rounded_box(theme)
+            .border(border::rounded(6))
+            .background(Color::TRANSPARENT)
+    };
+
+    let container_rounded_box_bg =
         |theme: &Theme| container::rounded_box(theme).border(border::rounded(6));
 
     let pick_list_rounded = |theme: &Theme, status: pick_list::Status| pick_list::Style {
@@ -176,31 +181,63 @@ fn view(state: &State) -> Element<'_, Message> {
         ..pick_list::default(theme, status)
     };
 
+    let button_rounded = |theme: &Theme, status: button::Status| button::Style {
+        border: border::rounded(6),
+        ..button::primary(theme, status)
+    };
+
+    let text_input_rounded = |theme: &Theme, status: text_input::Status| text_input::Style {
+        border: border::rounded(6),
+        ..text_input::default(theme, status)
+    };
+
+    let glass_style = |_theme: &Theme| iced_glass::Style {
+        blur_radius: 30.0,                          // gaussian blur
+        saturation: 0.8,           // add or remove saturation from background texture
+        lightness: -1.0,           // tint glass lighter or darker in exposure steps
+        edge_radius: 0.0,          // bevel radius of container
+        edge_height: 0.0,          // accentuate refraction by adding depth
+        refractive_index: 1.5,     // amount of refraction
+        chromatic_aberration: 0.1, // spread in refraction index for red/blue channels
+        rim_width: 1.0,            // rim highlight
+        opacity: 1.0,              // select opacity, useful for fade-in effects
+        edge_type: iced_glass::EdgeType::GlassEdge, // choose between refractive glass edges or smooth fade-in
+        rim_angle: 1.0,
+        tint: Color::WHITE,
+    };
+
+    let glass_style_danger = move |theme: &Theme| iced_glass::Style {
+        tint: theme.palette().danger,
+        ..glass_style(theme)
+    };
+
+    let glass_style_warning = move |theme: &Theme| iced_glass::Style {
+        tint: theme.palette().warning,
+        ..glass_style(theme)
+    };
+
     let container_rounded_danger = move |theme: &Theme| {
-        let danger = container::danger(theme);
         let rounded = container_rounded_box(theme);
 
         container::Style {
-            border: rounded.border,
             text_color: Some(Color::WHITE),
-            ..danger
+            ..rounded
         }
     };
     let container_rounded_warning = move |theme: &Theme| {
-        let warning = container::warning(theme);
         let rounded = container_rounded_box(theme);
 
         container::Style {
-            border: rounded.border,
-            text_color: Some(Color::BLACK),
-            ..warning
+            text_color: Some(Color::WHITE),
+            ..rounded
         }
     };
 
     macro_rules! error_warning {
         ($error_text:expr) => {
-            container(text($error_text))
+            iced_glass::widget::container(text($error_text))
                 .padding(10)
+                .glass_style(glass_style_warning)
                 .style(container_rounded_warning)
                 .width(Length::Fill)
         };
@@ -208,8 +245,9 @@ fn view(state: &State) -> Element<'_, Message> {
 
     macro_rules! error_danger {
         ($error_text:expr) => {
-            container(text($error_text))
+            iced_glass::widget::container(text($error_text))
                 .padding(10)
+                .glass_style(glass_style_danger)
                 .style(container_rounded_danger)
                 .width(Length::Fill)
         };
@@ -239,28 +277,22 @@ fn view(state: &State) -> Element<'_, Message> {
             container(Space::new())
         } else if matches!(state.login_status, LoginStatus::Complete) {
             // show spinner and hide login boxes while the DE is starting
-            container(
-                container(Spinner::new())
-                    .style(rounded_box)
-                    .padding(10)
-                    .align_x(Horizontal::Center)
-                    .align_y(Vertical::Center),
-            )
-            .center_x(Length::Fill)
-            .center_y(Length::Fill)
+            container(Space::new())
         } else {
             container(
                 container(
                     column![
-                        container(
+                        iced_glass::widget::container(
                             column![
                                 text_input("Username", &state.username)
                                     .id(USERNAME_FIELD_ID)
                                     .on_input(Message::UsernameUpdate)
+                                    .style(text_input_rounded)
                                     .padding(10),
                                 text_input("Password", &state.password)
                                     .on_input(Message::PasswordUpdate)
                                     .secure(true)
+                                    .style(text_input_rounded)
                                     .padding(10),
                                 space().height(5),
                                 button(
@@ -276,12 +308,14 @@ fn view(state: &State) -> Element<'_, Message> {
                                     matches!(state.login_status, LoginStatus::Idle)
                                         .then_some(Message::Login)
                                 )
+                                .style(button_rounded)
                                 .padding(10)
                             ]
                             .spacing(5)
                         )
-                        .padding(20)
-                        .style(container_rounded_box),
+                        .style(container_rounded_box)
+                        .glass_style(glass_style)
+                        .padding(20),
                         (!error_vec.is_empty()).then(|| column(error_vec).spacing(4))
                     ]
                     .spacing(5),
@@ -330,7 +364,7 @@ fn view(state: &State) -> Element<'_, Message> {
                 }
             )))
             .padding(3)
-            .style(container_rounded_box)
+            .style(container_rounded_box_bg)
         )
         .padding(5)
     ]
