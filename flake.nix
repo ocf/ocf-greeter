@@ -62,6 +62,10 @@
             clippy
             rust-analyzer
             cargo-watch
+
+            # comet: iced debugger
+            # launch with `iced_comet` after running the app with `cargo run --features iced/debug`
+            (pkgs.callPackage ./comet.nix { })
           ];
           nativeBuildInputs = with pkgs; [
             treefmtConfig.config.build.wrapper
