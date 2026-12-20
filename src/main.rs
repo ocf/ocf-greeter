@@ -74,6 +74,7 @@ enum Message {
     NetworkUnreachable(String),
     NetworkReachable,
     TogglePasswordVisible,
+    OpenRegistration,
 }
 
 #[derive(Default, Clone)]
@@ -315,6 +316,17 @@ fn view(state: &State) -> Element<'_, Message> {
                                     matches!(state.login_status, LoginStatus::Idle)
                                         .then_some(Message::Login)
                                 )
+                                .padding(10)
+                                button (
+                                    text("Create an account")
+                                        .width(Length::Fill)
+                                        .align_x(Horizontal::Center),
+                                )
+                                .on_press_maybe(
+                                    matches!(state.login_status, LoginStatus::Idle)
+                                        .then_some(Message::OpenRegistration)
+                                )
+                                .style(button::secondary)
                                 .padding(10)
                             ]
                             .spacing(5)
