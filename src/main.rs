@@ -316,9 +316,14 @@ fn view(state: &State) -> Element<'_, Message> {
                                     matches!(state.login_status, LoginStatus::Idle)
                                         .then_some(Message::Login)
                                 )
-                                .padding(10)
+                                .padding(10),
                                 button (
                                     text("Create an account")
+                                        .font(Font {
+                                            weight: font::Weight::Semibold,
+                                            ..FONT_OCF
+                                        })
+                                        .color(Color::WHITE)
                                         .width(Length::Fill)
                                         .align_x(Horizontal::Center),
                                 )
@@ -490,6 +495,10 @@ fn update(state: &mut State, message: Message) -> Task<Message> {
         }
         Message::TogglePasswordVisible => {
             state.password_visible = !state.password_visible;
+            Task::none()
+        }
+        Message::OpenRegistration => {
+            println!("open registration");
             Task::none()
         }
     }
